@@ -93,10 +93,13 @@ async function generarWord(p) {
   izq += parrafo(run(e.nombre || '', { negrita: true, color: AZUL, tam: 16 }), { despues: 60 });
   for (const l of lineasEmpresa) izq += parrafo(run(l, { color: GRIS, tam: 9 }));
 
+  const tipo = tipoDe(p);
+  const esNota = p.tipo === 'nota';
   const validez = parseInt(e.validez, 10);
-  let der = parrafo(run('PRESUPUESTO', { negrita: true, color: AZUL, tam: 22 }), { alin: 'right', despues: 120 });
+  let der = parrafo(run(tipo.titulo, { negrita: true, color: AZUL, tam: esNota ? 18 : 22 }), { alin: 'right', despues: 120 });
   const datosDoc = [['Nº: ', p.numero], ['Fecha: ', fechaLegible(p.fecha)]];
-  if (validez > 0 && p.fecha) datosDoc.push(['Válido hasta: ', fechaLegible(sumarDias(p.fecha, validez))]);
+  if (!esNota && validez > 0 && p.fecha) datosDoc.push(['Válido hasta: ', fechaLegible(sumarDias(p.fecha, validez))]);
+  if (esNota && p.dePresupuesto) datosDoc.push(['Presupuesto: ', p.dePresupuesto]);
   for (const [k, v] of datosDoc) der += parrafo(run(k, { negrita: true }) + run(v), { alin: 'right' });
 
   let cuerpo = tabla([fila([
@@ -165,16 +168,16 @@ async function generarWord(p) {
   cuerpo += tabla(tot, anchosTot, { sinBordes: true });
 
   // ---------- Notas ----------
-  const notas = [p.notas, e.notas].map((s) => (s || '').trim()).filter(Boolean).join('\n\n');
+  const notas = notasDelDocumento(p);
   if (notas) {
-    cuerpo += parrafo(run('OBSERVACIONES Y CONDICIONES', { negrita: true, color: AZUL }), { antes: 360, despues: 80 });
+    cuerpo += parrafo(run(tipo.observaciones, { negrita: true, color: AZUL }), { antes: 360, despues: 80 });
     cuerpo += parrafo(run(notas, { tam: 9.5 }));
   }
 
   // ---------- Firmas ----------
   cuerpo += parrafo('', { antes: 900 });
   cuerpo += tabla([fila([
-    celda(parrafo(run('Conforme del cliente', { color: GRIS, tam: 9 }), { alin: 'center' }), 4000, { bordeArriba: true }),
+    celda(parrafo(run(tipo.firmaCliente, { color: GRIS, tam: 9 }), { alin: 'center' }), 4000, { bordeArriba: true }),
     celda(parrafo(''), 2205, { bordes: false }),
     celda(parrafo(run('Firma de la empresa', { color: GRIS, tam: 9 }), { alin: 'center' }), 4000, { bordeArriba: true }),
   ])], [4000, 2205, 4000], { sinBordes: true });
@@ -183,7 +186,7 @@ async function generarWord(p) {
   const pie = [e.nombre, e.telefono, e.email].filter(Boolean).join('  ·  ');
   const pieXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-<w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs></w:pPr>${run(pie, { color: '8C8C8C', tam: 8 })}<w:r><w:rPr><w:color w:val="8C8C8C"/><w:sz w:val="16"/></w:rPr><w:tab/><w:t xml:space="preserve">Presupuesto ${esc(p.numero)}</w:t></w:r></w:p>
+<w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs></w:pPr>${run(pie, { color: '8C8C8C', tam: 8 })}<w:r><w:rPr><w:color w:val="8C8C8C"/><w:sz w:val="16"/></w:rPr><w:tab/><w:t xml:space="preserve">${esc(tipo.nombre)} ${esc(p.numero)}</w:t></w:r></w:p>
 </w:ftr>`;
 
   const documento = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
