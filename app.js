@@ -16,6 +16,24 @@ const UNIDADES = [
   { v: 'P.A.', t: 'precio cerrado' },
 ];
 
+// Tipos de documento: presupuesto (antes del trabajo) o nota (trabajo ya hecho)
+const TIPOS = {
+  presupuesto: {
+    nombre: 'Presupuesto', el: 'el presupuesto', este: 'este presupuesto', nuevo: 'Presupuesto nuevo',
+    titulo: 'PRESUPUESTO', prefijo: '', datos: 'Datos del presupuesto', trabajos: 'Trabajos a realizar',
+    observaciones: 'OBSERVACIONES Y CONDICIONES', firmaCliente: 'Conforme del cliente',
+    notasEj: 'Ej.: Forma de pago: 50 % al empezar y 50 % al terminar.',
+  },
+  nota: {
+    nombre: 'Nota', el: 'la nota', este: 'esta nota', nuevo: 'Nota nueva',
+    titulo: 'NOTA DE TRABAJO', prefijo: 'N-', datos: 'Datos de la nota', trabajos: 'Trabajos realizados',
+    observaciones: 'OBSERVACIONES', firmaCliente: 'Recibí conforme (cliente)',
+    notasEj: 'Ej.: Pago por transferencia a la cuenta ES00 0000 0000 0000 0000 0000.',
+  },
+};
+
+function tipoDe(p) { return TIPOS[p && p.tipo === 'nota' ? 'nota' : 'presupuesto']; }
+
 const $ = (id) => document.getElementById(id);
 
 /* ---------------- Datos ---------------- */
@@ -36,7 +54,7 @@ function cargarDatos() {
 }
 
 function empresaVacia() {
-  return { nombre: '', responsable: '', nif: '', telefono: '', direccion: '', poblacion: '', email: '', validez: 30, notas: '', logo: '', corrector: true };
+  return { nombre: '', responsable: '', nif: '', telefono: '', direccion: '', poblacion: '', email: '', validez: 30, notas: '', notasNota: '', logo: '', corrector: true };
 }
 
 function guardarDatos() {
@@ -58,15 +76,17 @@ function hoyISO() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function siguienteNumero(fechaISO) {
+// Presupuestos: 2026-001, 2026-002…  Notas: N-2026-001, N-2026-002…
+function siguienteNumero(fechaISO, tipo) {
   const anio = (fechaISO || hoyISO()).slice(0, 4);
+  const prefijo = TIPOS[tipo === 'nota' ? 'nota' : 'presupuesto'].prefijo;
   let max = 0;
-  const patron = new RegExp('^' + anio + '-(\\d+)$');
+  const patron = new RegExp('^' + prefijo + anio + '-(\\d+)$', 'i');
   for (const p of datos.presupuestos) {
     const m = String(p.numero || '').trim().match(patron);
     if (m) max = Math.max(max, parseInt(m[1], 10));
   }
-  return `${anio}-${String(max + 1).padStart(3, '0')}`;
+  return `${prefijo}${anio}-${String(max + 1).padStart(3, '0')}`;
 }
 
 function partidaVacia() {
@@ -160,25 +180,34 @@ window.addEventListener('popstate', () => {
 
 /* ---------------- Pantalla de inicio ---------------- */
 
+let filtroTipo = 'todos';
+
 function pintarLista() {
   const filtro = $('buscar').value.trim().toLowerCase();
   const lista = $('lista');
   lista.innerHTML = '';
+  document.querySelectorAll('[data-filtro]').forEach((b) => {
+    b.classList.toggle('activo', b.dataset.filtro === filtroTipo);
+    b.setAttribute('aria-pressed', b.dataset.filtro === filtroTipo);
+  });
 
   const ordenados = [...datos.presupuestos].sort((a, b) => (b.modificado || 0) - (a.modificado || 0));
   const visibles = ordenados.filter((p) => {
+    if (filtroTipo !== 'todos' && (p.tipo || 'presupuesto') !== filtroTipo) return false;
     if (!filtro) return true;
-    const texto = [p.numero, p.cliente.nombre, p.cliente.direccion, p.cliente.obra, p.cliente.telefono,
+    const texto = [tipoDe(p).nombre, p.numero, p.cliente.nombre, p.cliente.direccion, p.cliente.obra, p.cliente.telefono,
       ...p.partidas.map((x) => x.desc)].join(' ').toLowerCase();
     return texto.includes(filtro);
   });
 
   if (datos.presupuestos.length === 0) {
-    lista.innerHTML = '<div class="vacio">Todavía no hay presupuestos.<br>Pulsa el botón verde para hacer el primero.</div>';
+    lista.innerHTML = '<div class="vacio">Todavía no hay ningún documento.<br>Pulsa el botón verde para hacer un presupuesto,<br>o el azul para hacer una nota de un trabajo ya hecho.</div>';
     return;
   }
   if (visibles.length === 0) {
-    lista.innerHTML = '<div class="vacio">No se ha encontrado ningún presupuesto con esa búsqueda.</div>';
+    lista.innerHTML = filtro
+      ? '<div class="vacio">No se ha encontrado nada con esa búsqueda.</div>'
+      : `<div class="vacio">Todavía no hay ${filtroTipo === 'nota' ? 'notas de trabajo' : 'presupuestos'}.</div>`;
     return;
   }
 
@@ -188,12 +217,16 @@ function pintarLista() {
     div.tabIndex = 0;
     const lugar = p.cliente.obra || p.cliente.direccion || '';
     div.innerHTML = `
+      <span class="item-tipo"></span>
       <div class="item-info">
         <div class="item-cliente"></div>
         <div class="item-detalle"></div>
       </div>
       <div class="item-total"></div>
       <button class="btn btn-azul">Abrir</button>`;
+    const etiqueta = div.querySelector('.item-tipo');
+    etiqueta.textContent = tipoDe(p).nombre;
+    etiqueta.classList.add(p.tipo === 'nota' ? 'tipo-nota' : 'tipo-presupuesto');
     div.querySelector('.item-cliente').textContent = p.cliente.nombre || '(Sin nombre de cliente)';
     div.querySelector('.item-detalle').textContent = `Nº ${p.numero} · ${fechaLegible(p.fecha)}${lugar ? ' · ' + lugar : ''}`;
     div.querySelector('.item-total').textContent = euros(calcularTotales(p).total);
@@ -205,12 +238,20 @@ function pintarLista() {
 }
 
 $('buscar').addEventListener('input', pintarLista);
+document.querySelectorAll('[data-filtro]').forEach((b) => b.addEventListener('click', () => {
+  filtroTipo = b.dataset.filtro;
+  pintarLista();
+}));
 
-$('btn-nuevo').addEventListener('click', () => {
+$('btn-nuevo').addEventListener('click', () => crearDocumento('presupuesto'));
+$('btn-nueva-nota').addEventListener('click', () => crearDocumento('nota'));
+
+function crearDocumento(tipo) {
   const fecha = hoyISO();
   const p = {
     id: nuevoId(),
-    numero: siguienteNumero(fecha),
+    tipo,
+    numero: siguienteNumero(fecha, tipo),
     fecha,
     cliente: { nombre: '', telefono: '', nif: '', direccion: '', obra: '' },
     partidas: [partidaVacia()],
@@ -222,7 +263,7 @@ $('btn-nuevo').addEventListener('click', () => {
   datos.presupuestos.push(p);
   guardarDatos();
   abrirPresupuesto(p.id, true);
-});
+}
 
 /* ---------------- Editor ---------------- */
 
@@ -258,6 +299,7 @@ function abrirPresupuesto(id, esNuevo) {
     const [obj, clave] = camposEditor[idCampo](actual);
     $(idCampo).value = obj[clave] ?? '';
   }
+  pintarTextosTipo();
   pintarTitulo();
   pintarPartidas();
   recalcular();
@@ -267,8 +309,18 @@ function abrirPresupuesto(id, esNuevo) {
 }
 
 function pintarTitulo() {
-  $('titulo-editor').textContent = actual.cliente.nombre ? `Presupuesto de ${actual.cliente.nombre}` : 'Presupuesto nuevo';
+  const t = tipoDe(actual);
+  $('titulo-editor').textContent = actual.cliente.nombre ? `${t.nombre} de ${actual.cliente.nombre}` : t.nuevo;
   pintarResumen();
+}
+
+// Cambia los textos del editor según sea presupuesto o nota
+function pintarTextosTipo() {
+  const t = tipoDe(actual);
+  $('h-datos').textContent = t.datos;
+  $('h-trabajos').textContent = t.trabajos;
+  $('p-notas').placeholder = t.notasEj;
+  $('pantalla-editor').classList.toggle('es-nota', actual.tipo === 'nota');
 }
 
 function pintarPartidas() {
@@ -551,12 +603,18 @@ function salirDelEditor() {
 $('btn-volver').addEventListener('click', () => history.back());
 
 $('btn-mas').addEventListener('click', async () => {
-  const accion = await preguntar('¿Qué quieres hacer con este presupuesto?', [
+  const t = tipoDe(actual);
+  const opciones = [];
+  if (actual.tipo !== 'nota') {
+    opciones.push({ texto: '✅ Trabajo terminado: hacer la nota con estos trabajos', clase: 'btn-verde', valor: 'anota' });
+  }
+  opciones.push(
     { texto: '📝 Descargar en Word (para cambiarlo a mano)', clase: 'btn-verde', valor: 'word' },
     { texto: '📄 Hacer una copia (para otro cliente parecido)', clase: 'btn-azul', valor: 'copiar' },
-    { texto: '🗑️ Borrar este presupuesto', clase: 'btn-rojo', valor: 'borrar' },
+    { texto: `🗑️ Borrar ${t.este}`, clase: 'btn-rojo', valor: 'borrar' },
     { texto: 'Cancelar', clase: 'btn-gris', valor: null },
-  ]);
+  );
+  const accion = await preguntar(`¿Qué quieres hacer con ${t.este}?`, opciones);
   if (accion === 'word') {
     if (!(await comprobarAntesDePDF())) return;
     guardarAhora();
@@ -567,21 +625,28 @@ $('btn-mas').addEventListener('click', async () => {
       console.error(err);
       preguntar('Ha habido un problema al crear el documento Word.\n(' + err.message + ')', [{ texto: 'Entendido', clase: 'btn-azul' }]);
     }
-  } else if (accion === 'copiar') {
+  } else if (accion === 'copiar' || accion === 'anota') {
     guardarAhora();
     const copia = JSON.parse(JSON.stringify(actual));
     copia.id = nuevoId();
+    if (accion === 'anota') {
+      copia.tipo = 'nota';
+      copia.notas = '';   // las condiciones del presupuesto no valen para la nota
+      copia.dePresupuesto = actual.numero;
+    }
     copia.fecha = hoyISO();
-    copia.numero = siguienteNumero(copia.fecha);
+    copia.numero = siguienteNumero(copia.fecha, copia.tipo);
     copia.creado = copia.modificado = Date.now();
     datos.presupuestos.push(copia);
     guardarDatos();
     actual = null;
     history.replaceState({ pantalla: 'editor' }, '');
     abrirPresupuestoSinHistorial(copia.id);
-    avisar('Copia creada. Ahora estás en la copia (Nº ' + copia.numero + ').');
+    avisar(accion === 'anota'
+      ? `✓ Nota Nº ${copia.numero} creada con los trabajos del presupuesto. Revisa las cantidades por si algo ha cambiado.`
+      : 'Copia creada. Ahora estás en la copia (Nº ' + copia.numero + ').', 6000);
   } else if (accion === 'borrar') {
-    const seguro = await preguntar(`¿Seguro que quieres BORRAR el presupuesto Nº ${actual.numero}${actual.cliente.nombre ? ' de ' + actual.cliente.nombre : ''}?\n\nNo se puede deshacer.`, [
+    const seguro = await preguntar(`¿Seguro que quieres BORRAR ${t.el} Nº ${actual.numero}${actual.cliente.nombre ? ' de ' + actual.cliente.nombre : ''}?\n\nNo se puede deshacer.`, [
       { texto: 'Sí, borrarlo', clase: 'btn-rojo-lleno', valor: true },
       { texto: 'No, volver', clase: 'btn-gris', valor: false },
     ]);
@@ -592,7 +657,7 @@ $('btn-mas').addEventListener('click', async () => {
     guardarDatos();
     actual = null;
     history.back();
-    avisar('Presupuesto borrado');
+    avisar(t === TIPOS.nota ? 'Nota borrada' : 'Presupuesto borrado');
   }
 });
 
@@ -623,13 +688,15 @@ function comprobarAntesDePDF() {
 
 function nombreArchivo(p) {
   const limpio = (s) => s.replace(/[\\/:*?"<>|]+/g, '').trim();
-  return limpio(`Presupuesto ${p.numero}${p.cliente.nombre ? ' - ' + p.cliente.nombre : ''}`) + '.pdf';
+  return limpio(`${tipoDe(p).nombre} ${p.numero}${p.cliente.nombre ? ' - ' + p.cliente.nombre : ''}`) + '.pdf';
 }
 
 function generarPDF(p) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const e = datos.empresa;
+  const tipo = tipoDe(p);
+  const esNota = p.tipo === 'nota';
   const AZUL = [31, 95, 139];
   const GRIS = [90, 90, 90];
   const ANCHO = 210, MARGEN = 15, DERECHA = ANCHO - MARGEN;
@@ -669,13 +736,14 @@ function generarPDF(p) {
   // --- Título y número ---
   doc.setTextColor(...AZUL);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(22);
-  doc.text('PRESUPUESTO', DERECHA, y + 7, { align: 'right' });
+  doc.setFontSize(esNota ? 19 : 22);
+  doc.text(tipo.titulo, DERECHA, y + 7, { align: 'right' });
   doc.setFontSize(10);
   doc.setTextColor(30, 30, 30);
   const datosDoc = [['Nº:', p.numero], ['Fecha:', fechaLegible(p.fecha)]];
   const validez = parseInt(e.validez, 10);
-  if (validez > 0 && p.fecha) datosDoc.push(['Válido hasta:', fechaLegible(sumarDias(p.fecha, validez))]);
+  if (!esNota && validez > 0 && p.fecha) datosDoc.push(['Válido hasta:', fechaLegible(sumarDias(p.fecha, validez))]);
+  if (esNota && p.dePresupuesto) datosDoc.push(['Presupuesto:', p.dePresupuesto]);
   let yDoc = y + 14;
   for (const [k, v] of datosDoc) {
     doc.setFont('helvetica', 'bold');
@@ -781,14 +849,14 @@ function generarPDF(p) {
   y += 19;
 
   // --- Notas ---
-  const notas = [p.notas, e.notas].map((s) => (s || '').trim()).filter(Boolean).join('\n\n');
+  const notas = notasDelDocumento(p);
   if (notas) {
     doc.setFontSize(9.5);
     const lineas = doc.splitTextToSize(notas, ANCHO - 2 * MARGEN);
     if (y + 8 + lineas.length * 4.5 > 297 - 25) { doc.addPage(); y = MARGEN; }
     doc.setTextColor(...AZUL);
     doc.setFont('helvetica', 'bold');
-    doc.text('OBSERVACIONES Y CONDICIONES', MARGEN, y);
+    doc.text(tipo.observaciones, MARGEN, y);
     y += 5;
     doc.setTextColor(40, 40, 40);
     doc.setFont('helvetica', 'normal');
@@ -810,7 +878,7 @@ function generarPDF(p) {
   doc.setFontSize(9);
   doc.setTextColor(...GRIS);
   doc.setFont('helvetica', 'normal');
-  doc.text('Conforme del cliente', MARGEN + 35, y + 5, { align: 'center' });
+  doc.text(tipo.firmaCliente, MARGEN + 35, y + 5, { align: 'center' });
   doc.text('Firma de la empresa', DERECHA - 35, y + 5, { align: 'center' });
 
   // --- Pie de página ---
@@ -822,10 +890,17 @@ function generarPDF(p) {
     doc.setFont('helvetica', 'normal');
     const pie = [e.nombre, e.telefono, e.email].filter(Boolean).join('  ·  ');
     doc.text(pie, MARGEN, 297 - 10);
-    doc.text(`Presupuesto ${p.numero}  ·  Página ${i} de ${paginas}`, DERECHA, 297 - 10, { align: 'right' });
+    doc.text(`${tipo.nombre} ${p.numero}  ·  Página ${i} de ${paginas}`, DERECHA, 297 - 10, { align: 'right' });
   }
 
   return doc;
+}
+
+// Notas del documento + las notas fijas de la empresa (distintas para presupuestos y notas)
+function notasDelDocumento(p) {
+  const e = datos.empresa;
+  const fijas = p.tipo === 'nota' ? e.notasNota : e.notas;
+  return [p.notas, fijas].map((s) => (s || '').trim()).filter(Boolean).join('\n\n');
 }
 
 $('btn-descargar').addEventListener('click', async () => {
@@ -861,7 +936,7 @@ $('btn-imprimir').addEventListener('click', async () => {
 
 /* ---------------- Datos de la empresa ---------------- */
 
-const camposEmpresa = ['nombre', 'responsable', 'nif', 'telefono', 'direccion', 'poblacion', 'email', 'validez', 'notas'];
+const camposEmpresa = ['nombre', 'responsable', 'nif', 'telefono', 'direccion', 'poblacion', 'email', 'validez', 'notas', 'notasNota'];
 let logoTemporal = '';
 
 function abrirEmpresa(primeraVez) {
@@ -962,7 +1037,7 @@ $('archivo-importar').addEventListener('change', (ev) => {
       preguntar('Ese archivo no es una copia de seguridad válida.', [{ texto: 'Entendido', clase: 'btn-azul' }]);
       return;
     }
-    const ok = await preguntar(`La copia tiene ${copia.presupuestos.length} presupuesto(s).\nSe añadirán a los que ya hay (no se borra nada).\n¿Seguir?`, [
+    const ok = await preguntar(`La copia tiene ${copia.presupuestos.length} documento(s) (presupuestos y notas).\nSe añadirán a los que ya hay (no se borra nada).\n¿Seguir?`, [
       { texto: 'Sí, recuperar', clase: 'btn-verde', valor: true },
       { texto: 'Cancelar', clase: 'btn-gris', valor: false },
     ]);
@@ -977,7 +1052,7 @@ $('archivo-importar').addEventListener('change', (ev) => {
     if (!datos.empresa.nombre && copia.empresa) datos.empresa = Object.assign(empresaVacia(), copia.empresa);
     guardarDatos();
     pintarLista();
-    avisar(`✓ Copia recuperada (${nuevos} presupuesto(s) nuevos)`, 5000);
+    avisar(`✓ Copia recuperada (${nuevos} documento(s) nuevos)`, 5000);
   };
   lector.readAsText(archivo);
 });
@@ -1048,7 +1123,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 Corrector.setActivo(datos.empresa.corrector !== false);
-for (const id of ['p-notas', 'c-direccion', 'c-obra', 'e-notas']) Corrector.activarCorrector($(id));
+for (const id of ['p-notas', 'c-direccion', 'c-obra', 'e-notas', 'e-notasNota']) Corrector.activarCorrector($(id));
 
 history.replaceState({ pantalla: 'inicio' }, '');
 mostrar('inicio');
