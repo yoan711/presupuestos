@@ -31,6 +31,11 @@ La forma gratuita más sencilla es **GitHub Pages**:
 - **La primera vez** pide los datos de la empresa (nombre, NIF, teléfono, logo…). Solo una vez.
 - **Botón verde "Hacer un presupuesto nuevo"** → rellenar cliente, trabajos y elegir IVA.
   Se guarda solo, no hay que darle a guardar.
+- **Botón azul "Hacer una nota de trabajo"** → para un trabajo YA hecho: se rellena igual y se le da al
+  cliente con lo que tiene que pagar. Las notas tienen su propia numeración (N-2026-001, N-2026-002…).
+- **De presupuesto a nota**: al terminar una obra presupuestada, abrir el presupuesto → **"Más…"** →
+  **"Trabajo terminado: hacer la nota"**. Se crea la nota con los mismos trabajos (el presupuesto se queda igual).
+- En el inicio se puede ver **Todo**, **Solo presupuestos** o **Solo notas**.
 - **Modificar uno**: en la pantalla de inicio, pulsar sobre el presupuesto (o buscarlo por nombre).
 - **Descargar PDF**: va a la carpeta *Descargas* del Chromebook (desde ahí se puede mandar por WhatsApp o correo).
 - **Imprimir**: abre el presupuesto y la ventana de impresión directamente.
