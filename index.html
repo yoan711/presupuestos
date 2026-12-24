@@ -14,15 +14,24 @@
   <!-- ============ PANTALLA DE INICIO ============ -->
   <section id="pantalla-inicio" class="pantalla">
     <header class="cabecera">
-      <h1>Mis presupuestos</h1>
+      <h1>Presupuestos y notas</h1>
       <button class="btn btn-gris" id="btn-empresa">⚙️ Datos de mi empresa</button>
     </header>
 
     <main class="contenido">
-      <button class="btn btn-verde btn-enorme" id="btn-nuevo">➕ Hacer un presupuesto nuevo</button>
+      <div class="botones-nuevo">
+        <button class="btn btn-verde btn-enorme" id="btn-nuevo">➕ Hacer un presupuesto<small>antes de hacer el trabajo</small></button>
+        <button class="btn btn-azul btn-enorme" id="btn-nueva-nota">➕ Hacer una nota de trabajo<small>trabajo ya hecho, para cobrarlo</small></button>
+      </div>
 
       <div class="buscador">
         <input type="search" id="buscar" placeholder="🔍 Buscar por cliente, número u obra…">
+      </div>
+
+      <div class="filtros" role="group" aria-label="Qué mostrar">
+        <button class="btn btn-gris" data-filtro="todos">Todo</button>
+        <button class="btn btn-gris" data-filtro="presupuesto">Solo presupuestos</button>
+        <button class="btn btn-gris" data-filtro="nota">Solo notas</button>
       </div>
 
       <div id="lista"></div>
@@ -63,7 +72,7 @@
 
       <div class="editor-formulario">
       <div class="tarjeta">
-        <h2><span class="paso">1</span> Datos del presupuesto</h2>
+        <h2><span class="paso">1</span> <span id="h-datos">Datos del presupuesto</span></h2>
         <div class="rejilla">
           <label>Número<input type="text" id="p-numero"></label>
           <label>Fecha<input type="date" id="p-fecha"></label>
@@ -82,7 +91,7 @@
       </div>
 
       <div class="tarjeta">
-        <h2><span class="paso">3</span> Trabajos a realizar</h2>
+        <h2><span class="paso">3</span> <span id="h-trabajos">Trabajos a realizar</span></h2>
         <div class="partidas-zona">
           <div class="partidas-cabecera" aria-hidden="true">
             <span>Nº</span><span>Trabajo</span><span>Cantidad</span><span>Medida</span><span>Precio (€)</span><span class="der">Importe</span><span></span>
@@ -135,7 +144,7 @@
       <span></span>
     </header>
     <main class="contenido">
-      <p class="aviso" id="aviso-primera-vez" hidden>👋 ¡Bienvenidos! Antes de empezar, rellenad los datos de la empresa. Solo hay que hacerlo una vez: saldrán en todos los presupuestos.</p>
+      <p class="aviso" id="aviso-primera-vez" hidden>👋 ¡Bienvenidos! Antes de empezar, rellenad los datos de la empresa. Solo hay que hacerlo una vez: saldrán en todos los presupuestos y notas.</p>
       <div class="tarjeta">
         <label>Nombre de la empresa<input type="text" id="e-nombre" placeholder="Ej.: Reformas Hernández"></label>
         <label>Nombre del responsable <small>(opcional)</small><input type="text" id="e-responsable"></label>
@@ -149,8 +158,11 @@
           <label>Correo electrónico<input type="email" id="e-email"></label>
         </div>
         <label>Validez del presupuesto (días)<input type="number" id="e-validez" min="0" step="1"></label>
-        <label>Notas que salen siempre al final <small>(opcional)</small>
+        <label>Notas que salen siempre al final de los <u>presupuestos</u> <small>(opcional)</small>
           <textarea id="e-notas" rows="3" placeholder="Ej.: Precios válidos salvo modificaciones en la obra."></textarea>
+        </label>
+        <label>Notas que salen siempre al final de las <u>notas de trabajo</u> <small>(opcional)</small>
+          <textarea id="e-notasNota" rows="3" placeholder="Ej.: Forma de pago: transferencia a la cuenta ES00 0000 0000 0000 0000 0000."></textarea>
         </label>
         <label class="casilla">
           <input type="checkbox" id="e-corrector">
