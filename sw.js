@@ -1,6 +1,6 @@
 // Permite que la aplicación funcione sin conexión a internet.
 // Si cambias algún archivo, sube el número de versión para que se actualice.
-const VERSION = 'presupuestos-v8';
+const VERSION = 'presupuestos-v9';
 const ARCHIVOS = [
   './',
   './index.html',
