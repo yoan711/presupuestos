@@ -840,7 +840,7 @@ function generarPDF(p) {
   const c = p.cliente;
   const filasCliente = [
     ['Cliente:', c.nombre],
-    ['DNI / NIF:', c.nif],
+    ['DNI / NIF / CIF:', c.nif],
     ['Dirección:', c.direccion],
     ['Teléfono:', c.telefono],
     ['Lugar de la obra:', c.obra],
