@@ -284,6 +284,44 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .dialogo-botones { display: flex; flex-direction: column; gap: 10px; }
 .dialogo-botones .btn { width: 100%; }
 
+/* Ventana grande para elegir trabajos: cuadraditos con su propia barra para bajar */
+.dialogo.dialogo-grande {
+  max-width: 1200px; height: 94vh; max-height: 94vh;
+  display: flex; flex-direction: column; overflow: hidden; padding-bottom: 16px;
+}
+.dialogo-grande .dialogo-cabecera { flex: none; position: static; }
+.dialogo-grande .dialogo-cabecera p { margin-bottom: 12px; }
+.dialogo-grande #dialogo-botones { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.grupos-trabajos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.grupos-trabajos .btn { min-height: 42px; padding: 6px 14px; font-size: .95rem; }
+.grupos-trabajos .btn.activo { background: var(--azul); color: #fff; border-color: var(--azul); }
+.rejilla-trabajos {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-rows: minmax(104px, auto);
+  gap: 12px; align-content: start;
+  padding: 4px 8px 4px 2px;
+  border-top: 2px solid var(--gris); border-bottom: 2px solid var(--gris);
+  scrollbar-width: auto; scrollbar-color: var(--azul) var(--gris);
+}
+.rejilla-trabajos::-webkit-scrollbar { width: 18px; }
+.rejilla-trabajos::-webkit-scrollbar-track { background: var(--gris); border-radius: 9px; }
+.rejilla-trabajos::-webkit-scrollbar-thumb { background: var(--azul); border-radius: 9px; border: 3px solid var(--gris); }
+.rejilla-trabajos .vacio { grid-column: 1 / -1; }
+.cuadro-trabajo {
+  font: inherit; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  padding: 12px 14px; border-radius: 12px;
+  background: #fbfaf7; color: var(--texto); border: 2px solid var(--gris-osc);
+}
+.cuadro-trabajo:hover, .cuadro-trabajo:focus-visible { border-color: var(--azul); background: #eef4f9; outline: none; }
+.cuadro-trabajo.usado { background: #fffbea; border-color: #ead9a0; }
+.cuadro-texto { font-weight: 600; font-size: 1rem; line-height: 1.3; }
+.cuadro-trabajo small { font-size: .85rem; }
+@media (max-width: 640px) {
+  .rejilla-trabajos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .dialogo.dialogo-grande { padding: 0 14px 14px; }
+}
+
 .aviso-flotante {
   position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); z-index: 200;
   background: #222; color: #fff; padding: 14px 24px; border-radius: 30px;
