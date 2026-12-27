@@ -285,27 +285,31 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .dialogo-botones .btn { width: 100%; }
 
 /* Ventana grande para elegir trabajos: cuadraditos con su propia barra para bajar */
+/* Toda la ventana baja con la rueda, esté donde esté el ratón;
+   el buscador se queda fijo arriba y "Cancelar" fijo abajo. */
 .dialogo.dialogo-grande {
-  max-width: 1200px; height: 94vh; max-height: 94vh;
-  display: flex; flex-direction: column; overflow: hidden; padding-bottom: 16px;
-}
-.dialogo-grande .dialogo-cabecera { flex: none; position: static; }
-.dialogo-grande .dialogo-cabecera p { margin-bottom: 12px; }
-.dialogo-grande #dialogo-botones { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.grupos-trabajos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.grupos-trabajos .btn { min-height: 42px; padding: 6px 14px; font-size: .95rem; }
-.grupos-trabajos .btn.activo { background: var(--azul); color: #fff; border-color: var(--azul); }
-.rejilla-trabajos {
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-rows: minmax(104px, auto);
-  gap: 12px; align-content: start;
-  padding: 4px 8px 4px 2px;
-  border-top: 2px solid var(--gris); border-bottom: 2px solid var(--gris);
+  max-width: 1200px; height: 96vh; max-height: 96vh;
+  overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0;
   scrollbar-width: auto; scrollbar-color: var(--azul) var(--gris);
 }
-.rejilla-trabajos::-webkit-scrollbar { width: 18px; }
-.rejilla-trabajos::-webkit-scrollbar-track { background: var(--gris); border-radius: 9px; }
-.rejilla-trabajos::-webkit-scrollbar-thumb { background: var(--azul); border-radius: 9px; border: 3px solid var(--gris); }
+.dialogo.dialogo-grande::-webkit-scrollbar { width: 18px; }
+.dialogo.dialogo-grande::-webkit-scrollbar-track { background: var(--gris); border-radius: 9px; }
+.dialogo.dialogo-grande::-webkit-scrollbar-thumb { background: var(--azul); border-radius: 9px; border: 3px solid var(--gris); }
+.dialogo-grande .dialogo-cabecera { position: sticky; top: 0; z-index: 2; padding: 14px 0 6px; box-shadow: 0 6px 6px -6px rgba(0,0,0,.25); }
+.dialogo-grande .dialogo-cabecera p { margin-bottom: 8px; }
+.dialogo-grande .dialogo-buscar { margin-bottom: 8px; }
+.dialogo-grande #dialogo-botones { display: block; }
+.dialogo-grande #dialogo-botones > .btn-rojo {
+  position: sticky; bottom: 0; z-index: 2; margin: 10px 0 0;
+  box-shadow: 0 -10px 0 #fff, 0 10px 0 #fff;
+}
+.grupos-trabajos { display: flex; flex-wrap: wrap; gap: 6px; }
+.grupos-trabajos .btn { min-height: 38px; padding: 4px 12px; font-size: .95rem; }
+.grupos-trabajos .btn.activo { background: var(--azul); color: #fff; border-color: var(--azul); }
+.rejilla-trabajos {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-rows: minmax(96px, auto);
+  gap: 12px; align-content: start; padding: 12px 2px 4px;
+}
 .rejilla-trabajos .vacio { grid-column: 1 / -1; }
 .cuadro-trabajo {
   font: inherit; text-align: left; cursor: pointer;
