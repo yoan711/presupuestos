@@ -1,6 +1,9 @@
 // Permite que la aplicación funcione sin conexión a internet.
 // Si cambias algún archivo, sube el número de versión para que se actualice.
-const VERSION = 'presupuestos-v9';
+// OJO: el nombre empieza por "presupuestos-" para no tocar la copia de otras apps
+// que viven en la misma dirección web (por ejemplo, la de la panadería).
+const PREFIJO = 'presupuestos-';
+const VERSION = PREFIJO + 'v10';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -23,14 +26,14 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((claves) => Promise.all(claves.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((claves) => Promise.all(claves.filter((k) => k.startsWith(PREFIJO) && k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 // Primero intenta internet (para recibir mejoras); si no hay, usa la copia guardada.
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
   e.respondWith(
     fetch(e.request)
       .then((resp) => {
@@ -38,6 +41,7 @@ self.addEventListener('fetch', (e) => {
         caches.open(VERSION).then((c) => c.put(e.request, copia));
         return resp;
       })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
+      .catch(() => caches.open(VERSION)
+        .then((c) => c.match(e.request, { ignoreSearch: true }).then((r) => r || c.match('./index.html'))))
   );
 });
