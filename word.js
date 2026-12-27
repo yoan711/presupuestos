@@ -126,23 +126,18 @@ async function generarWord(p) {
   }
 
   // ---------- Tabla de trabajos ----------
-  const anchos = [5205, 1100, 800, 1500, 1600];
-  const cab = ['Descripción del trabajo', 'Cantidad', 'Ud.', 'Precio', 'Importe'];
-  const filas = [fila(cab.map((t, i) =>
+  // precio cerrado: sin cantidad ni medida (ver filasTabla en app.js)
+  const datosTabla = filasTabla(p);
+  const anchos = datosTabla.soloImporte ? [ANCHO - 1900, 1900] : [5205, 1100, 800, 1500, 1600];
+  const alins = datosTabla.soloImporte ? ['left', 'right'] : ['left', 'right', 'center', 'right', 'right'];
+  const ultima = anchos.length - 1;
+  const filas = [fila(datosTabla.cabecera.map((t, i) =>
     celda(parrafo(run(t, { negrita: true, color: 'FFFFFF' }), { alin: 'center' }), anchos[i], { fondo: AZUL })
   ), true)];
-  p.partidas.filter(partidaTieneContenido).forEach((x, n) => {
-    const precio = leerNumero(x.precio);
+  datosTabla.filas.forEach((valores, n) => {
     const fondo = n % 2 ? 'F8F8F6' : undefined;
-    const valores = [
-      [x.desc.trim(), 'left'],
-      [formatoCantidad(cantidadDe(x)), 'right'],
-      [x.unidad, 'center'],
-      [isNaN(precio) ? '' : euros(precio), 'right'],
-      [euros(importeDe(x)), 'right'],
-    ];
-    filas.push(fila(valores.map(([t, alin], i) =>
-      celda(parrafo(run(t, { negrita: i === 4 }), { alin }), anchos[i], { fondo })
+    filas.push(fila(valores.map((t, i) =>
+      celda(parrafo(run(t, { negrita: i === ultima }), { alin: alins[i] }), anchos[i], { fondo })
     )));
   });
   cuerpo += tabla(filas, anchos);
