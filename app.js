@@ -870,33 +870,25 @@ function generarPDF(p) {
   }
 
   // --- Tabla de trabajos ---
-  const filas = p.partidas.filter(partidaTieneContenido).map((x) => {
-    const precio = leerNumero(x.precio);
-    return [
-      x.desc.trim(),
-      formatoCantidad(cantidadDe(x)),
-      x.unidad,
-      isNaN(precio) ? '' : euros(precio),
-      euros(importeDe(x)),
-    ];
-  });
-
+  const { cabecera, filas, soloImporte } = filasTabla(p);
   doc.autoTable({
     startY: y,
-    head: [['Descripción del trabajo', 'Cantidad', 'Ud.', 'Precio', 'Importe']],
+    head: [cabecera],
     body: filas,
     theme: 'grid',
     margin: { left: MARGEN, right: MARGEN, bottom: 22 },
     styles: { font: 'helvetica', fontSize: 10, cellPadding: 2.5, textColor: [25, 25, 25], lineColor: [210, 210, 210], lineWidth: 0.2, valign: 'middle' },
     headStyles: { fillColor: AZUL, textColor: 255, fontStyle: 'bold', halign: 'center' },
     alternateRowStyles: { fillColor: [248, 248, 246] },
-    columnStyles: {
-      0: { cellWidth: 'auto' },
-      1: { cellWidth: 20, halign: 'right' },
-      2: { cellWidth: 14, halign: 'center' },
-      3: { cellWidth: 26, halign: 'right' },
-      4: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
-    },
+    columnStyles: soloImporte
+      ? { 0: { cellWidth: 'auto' }, 1: { cellWidth: 32, halign: 'right', fontStyle: 'bold' } }
+      : {
+        0: { cellWidth: 'auto' },
+        1: { cellWidth: 20, halign: 'right' },
+        2: { cellWidth: 14, halign: 'center' },
+        3: { cellWidth: 26, halign: 'right' },
+        4: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
+      },
   });
   y = doc.lastAutoTable.finalY + 6;
 
@@ -971,6 +963,31 @@ function generarPDF(p) {
   }
 
   return doc;
+}
+
+// Filas de la tabla del PDF y del Word.
+// Los trabajos a precio cerrado no muestran cantidad ni medida (salen vacías);
+// si TODOS son a precio cerrado, la tabla queda solo con Descripción e Importe.
+function esPrecioCerrado(x) { return x.unidad === 'P.A.' && cantidadDe(x) === 1; }
+
+function filasTabla(p) {
+  const partidas = p.partidas.filter(partidaTieneContenido);
+  const soloImporte = partidas.length > 0 && partidas.every(esPrecioCerrado);
+  if (soloImporte) {
+    return { soloImporte, cabecera: ['Descripción del trabajo', 'Importe'], filas: partidas.map((x) => [x.desc.trim(), euros(importeDe(x))]) };
+  }
+  const filas = partidas.map((x) => {
+    const precio = leerNumero(x.precio);
+    const cerrado = esPrecioCerrado(x);
+    return [
+      x.desc.trim(),
+      cerrado ? '' : formatoCantidad(cantidadDe(x)),
+      cerrado ? '' : x.unidad,
+      isNaN(precio) ? '' : euros(precio),
+      euros(importeDe(x)),
+    ];
+  });
+  return { soloImporte, cabecera: ['Descripción del trabajo', 'Cantidad', 'Ud.', 'Precio', 'Importe'], filas };
 }
 
 // Notas del documento + las notas fijas de la empresa (distintas para presupuestos y notas)
