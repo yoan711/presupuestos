@@ -44,6 +44,22 @@
     protección colocado colocada sustituido reparado previa previo posterior aquí allí fácil difícil útil
     acabado acabados acabar mantenimiento revisión inspección urbanización comunidad propietario propietarios
     almacén nave oficina oficinas portal portales ascensor ascensores rampa accesibilidad adaptación aseo aseos
+    metálico metálica metálicos metálicas rápido rápida último última único única económico económica básico básica
+    automático automática hidráulico hidráulica pérgola pérgolas césped árbol árboles jardinería carpintería
+    cerrajería herrería lámina láminas asfáltica asfáltico betún módulo módulos cámara cámaras perímetro diámetro
+    milímetros centímetros kilómetros sifón sifones camión cajón cajones rincón lámpara lámparas vinílico vinílica
+    año años daño daños dañado dañada dañados dañadas mañana señor señora doña compañía cañería cañerías diseño tamaño
+    algún ningún común detrás atrás envío trámite trámites frigorífico extracción aéreo aérea subterráneo pórtico
+    cubrición coronación poliuretano poliestireno contrachapado aglomerado accesorios sanitarios país
+    José María Jesús Ángel Raúl Andrés Tomás Joaquín Ramón Martín Sebastián Inés Sofía Lucía Begoña Óscar Víctor
+    Adrián Iván Rocío Mónica Verónica Ángeles Fátima Nicolás Agustín Germán Julián Fermín Álvaro Héctor Rubén Belén
+    Íñigo Iñaki Simón Cristóbal Benjamín Valentín
+    García Martínez Rodríguez Fernández González López Sánchez Pérez Gómez Jiménez Hernández Díaz Álvarez Muñoz
+    Gutiérrez Ramírez Domínguez Vázquez Núñez Méndez Suárez Ibáñez Benítez Velázquez Márquez Gálvez Sáez Ordóñez
+    Juárez Chávez Valdés Beltrán Galán Durán Morán Román Millán Guzmán Calderón Rincón Marín Páez Peláez Bermúdez
+    Peña Sáenz Cánovas Cabañas Muñiz Montaño Córdoba Ávila Cáceres Cádiz Málaga Almería
+    Jaén Mérida Gijón Castellón Logroño Alcalá Leganés Alcorcón Torrejón Móstoles Avilés Benalmádena Vélez
+    Andalucía Aragón Cataluña
   `.trim().split(/\s+/);
 
   // Palabras correctas que NUNCA se tocan aunque se parezcan a otras
@@ -52,6 +68,7 @@
     rebelar revelar grabar gravar sabia savia cabo cavo baca vaca bobina bovina hierba hierva vacia vacio
     vano vanos ola ora olla hoya poyo pollo cien sien casa caza cocer coser abría habría ablando hablando
     bota vota boto voto bale vale baya bello hola hora horno sima cima ves vez
+    pena cortes angela
   `.trim().split(/\s+/));
 
   function sinAcentos(s) {
