@@ -7,13 +7,13 @@
 const CLAVE_DATOS = 'presupuestos-datos-v1';
 
 const UNIDADES = [
+  { v: 'P.A.', t: 'precio cerrado' },
   { v: 'm²', t: 'm² (cuadrados)' },
   { v: 'ml', t: 'm (lineales)' },
   { v: 'm³', t: 'm³ (cúbicos)' },
   { v: 'ud', t: 'unidades' },
   { v: 'h', t: 'horas' },
   { v: 'kg', t: 'kilos' },
-  { v: 'P.A.', t: 'precio cerrado' },
 ];
 
 // Tipos de documento: presupuesto (antes del trabajo) o nota (trabajo ya hecho)
@@ -90,7 +90,42 @@ function siguienteNumero(fechaISO, tipo) {
 }
 
 function partidaVacia() {
-  return { desc: '', cant: '', unidad: 'ud', precio: '' };
+  return { desc: '', cant: '', unidad: 'P.A.', precio: '' };   // por defecto: precio cerrado
+}
+
+/* ---------------- Mayúsculas automáticas ---------------- */
+
+// Primera letra en mayúscula (al principio del texto y de cada línea)
+function mayusculaInicial(s) {
+  return String(s).replace(/(^|\n)(\s*)(\p{Ll})/gu, (m, salto, esp, letra) => salto + esp + letra.toUpperCase());
+}
+
+// Nombres y apellidos: "juan garcía de la fuente" → "Juan García de la Fuente"
+const PARTICULAS = ['de', 'del', 'la', 'las', 'los', 'y'];
+function nombrePropio(s, cursor) {
+  return String(s).replace(/\p{L}+/gu, (palabra, pos) => {
+    const minus = palabra.toLowerCase();
+    if (pos > 0) {
+      if (PARTICULAS.includes(minus)) return palabra;
+      // si se está escribiendo la palabra y podría ser "de", "la"… se espera a que termine
+      const escribiendo = cursor === pos + palabra.length;
+      if (escribiendo && PARTICULAS.some((x) => x.startsWith(minus))) return palabra;
+    }
+    return palabra[0].toUpperCase() + palabra.slice(1);
+  });
+}
+
+function activarMayusculas(el, modo) {
+  const aplicar = (cursor) => {
+    const nuevo = modo === 'nombre' ? nombrePropio(el.value, cursor) : mayusculaInicial(el.value);
+    if (nuevo === el.value || nuevo.length !== el.value.length) return;
+    const a = el.selectionStart, b = el.selectionEnd;
+    el.value = nuevo;
+    try { el.setSelectionRange(a, b); } catch (e) { /* algunos campos no lo admiten */ }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  el.addEventListener('input', (e) => { if (e.isTrusted) aplicar(el.selectionStart); });
+  el.addEventListener('blur', () => aplicar(-1));
 }
 
 /* ---------------- Números y fechas ---------------- */
@@ -384,6 +419,7 @@ function pintarPartidas() {
       cambiosPendientes();
     });
 
+    activarMayusculas(ta, 'frase');
     Corrector.activarCorrector(ta);
     cont.appendChild(div);
     requestAnimationFrame(() => ajustarAltura(ta));
@@ -402,110 +438,151 @@ function anadirPartida(datosPartida) {
   cambiosPendientes();
   const ultima = $('partidas').lastElementChild;
   ultima.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  ultima.querySelector(datosPartida ? '[data-campo="cant"]' : 'textarea').focus({ preventScroll: true });
+  const campo = !datosPartida ? 'textarea' : (datosPartida.unidad === 'P.A.' ? '[data-campo="precio"]' : '[data-campo="cant"]');
+  ultima.querySelector(campo).focus({ preventScroll: true });
 }
 
 $('btn-anadir').addEventListener('click', () => anadirPartida());
 
-// Trabajos típicos que vienen ya escritos (sin precio)
-const CATALOGO = [
-  ['Demolición de alicatado existente y retirada de escombros', 'm²'],
-  ['Demolición de solado existente y retirada de escombros', 'm²'],
-  ['Demolición de tabique de ladrillo', 'm²'],
-  ['Contenedor de escombros y transporte a vertedero', 'ud'],
-  ['Alicatado de paredes con azulejo', 'm²'],
-  ['Solado de suelo con gres porcelánico', 'm²'],
-  ['Colocación de rodapié', 'ml'],
-  ['Levantamiento de tabique de ladrillo', 'm²'],
-  ['Tabique de pladur con aislamiento', 'm²'],
-  ['Falso techo de pladur', 'm²'],
-  ['Falso techo de escayola', 'm²'],
-  ['Enfoscado de paredes con mortero de cemento', 'm²'],
-  ['Enlucido de yeso en paredes y techos', 'm²'],
-  ['Alisado de paredes (quitar gotelé)', 'm²'],
-  ['Pintura plástica en paredes y techos', 'm²'],
-  ['Recrecido y nivelación de suelo con mortero', 'm²'],
-  ['Solera de hormigón con mallazo', 'm²'],
-  ['Muro de bloque de hormigón', 'm²'],
-  ['Impermeabilización de terraza', 'm²'],
-  ['Impermeabilización de cubierta', 'm²'],
-  ['Reparación de tejado y sustitución de tejas rotas', 'm²'],
-  ['Colocación de canalón', 'ml'],
-  ['Colocación de bajante', 'ml'],
-  ['Arqueta de saneamiento', 'ud'],
-  ['Instalación de plato de ducha', 'ud'],
-  ['Instalación de mampara de ducha', 'ud'],
-  ['Instalación de bañera', 'ud'],
-  ['Colocación de inodoro', 'ud'],
-  ['Colocación de lavabo con mueble', 'ud'],
-  ['Instalación de fontanería del baño', 'P.A.'],
-  ['Instalación de fontanería de la cocina', 'P.A.'],
-  ['Instalación eléctrica', 'P.A.'],
-  ['Colocación de premarco', 'ud'],
-  ['Colocación de puerta de paso', 'ud'],
-  ['Colocación de ventana', 'ud'],
-  ['Rejuntado y sellado con silicona', 'P.A.'],
-  ['Limpieza final de obra', 'P.A.'],
-  ['Materiales', 'P.A.'],
-  ['Mano de obra', 'h'],
-  ['Mano de obra de oficial de primera', 'h'],
-  ['Mano de obra de ayudante', 'h'],
-];
+// Trabajos típicos que vienen ya escritos (sin precio), agrupados por tipo.
+// Al añadirlos se ponen siempre como "precio cerrado".
+const CATALOGO = {
+  'Derribos': [
+    'Demolición de alicatado existente y retirada de escombros',
+    'Demolición de solado existente y retirada de escombros',
+    'Demolición de tabique de ladrillo',
+    'Contenedor de escombros y transporte a vertedero',
+  ],
+  'Paredes y suelos': [
+    'Alicatado de paredes con azulejo',
+    'Solado de suelo con gres porcelánico',
+    'Colocación de rodapié',
+    'Levantamiento de tabique de ladrillo',
+    'Tabique de pladur con aislamiento',
+    'Enfoscado de paredes con mortero de cemento',
+    'Enlucido de yeso en paredes y techos',
+    'Recrecido y nivelación de suelo con mortero',
+    'Solera de hormigón con mallazo',
+    'Muro de bloque de hormigón',
+    'Rejuntado y sellado con silicona',
+  ],
+  'Techos y pintura': [
+    'Falso techo de pladur',
+    'Falso techo de escayola',
+    'Alisado de paredes (quitar gotelé)',
+    'Pintura plástica en paredes y techos',
+  ],
+  'Tejados y terrazas': [
+    'Impermeabilización de terraza',
+    'Impermeabilización de cubierta',
+    'Reparación de tejado y sustitución de tejas rotas',
+    'Colocación de canalón',
+    'Colocación de bajante',
+    'Arqueta de saneamiento',
+  ],
+  'Baño y cocina': [
+    'Instalación de plato de ducha',
+    'Instalación de mampara de ducha',
+    'Instalación de bañera',
+    'Colocación de inodoro',
+    'Colocación de lavabo con mueble',
+    'Instalación de fontanería del baño',
+    'Instalación de fontanería de la cocina',
+    'Instalación eléctrica',
+  ],
+  'Puertas y ventanas': [
+    'Colocación de premarco',
+    'Colocación de puerta de paso',
+    'Colocación de ventana',
+  ],
+  'Otros': [
+    'Limpieza final de obra',
+    'Materiales',
+    'Mano de obra',
+    'Mano de obra de oficial de primera',
+    'Mano de obra de ayudante',
+  ],
+};
+const USADOS = 'Usados antes';
 
 function elegirTrabajo() {
   // Primero los trabajos ya usados (con su precio), después los de la lista típica
   const vistos = new Map();
   const ordenados = [...datos.presupuestos].sort((a, b) => (b.modificado || 0) - (a.modificado || 0));
   for (const p of ordenados) {
-    if (actual && p.id === actual.id) continue;   // no repetir lo que ya está en este presupuesto
+    if (actual && p.id === actual.id) continue;   // no repetir lo que ya está en este documento
     for (const x of p.partidas) {
       const clave = x.desc.trim().toLowerCase();
-      if (clave && !vistos.has(clave)) vistos.set(clave, { ...x, usado: true });
+      if (clave && !vistos.has(clave)) vistos.set(clave, { ...x, desc: mayusculaInicial(x.desc.trim()), grupo: USADOS });
     }
   }
-  for (const [desc, unidad] of CATALOGO) {
-    const clave = desc.toLowerCase();
-    if (!vistos.has(clave)) vistos.set(clave, { desc, unidad, precio: '', cant: '' });
+  for (const [grupo, trabajos] of Object.entries(CATALOGO)) {
+    for (const desc of trabajos) {
+      const clave = desc.toLowerCase();
+      if (!vistos.has(clave)) vistos.set(clave, { desc, unidad: 'P.A.', precio: '', cant: '', grupo });
+    }
   }
   const todos = [...vistos.values()];
+  const grupos = ['Todos', ...(todos.some((x) => x.grupo === USADOS) ? [USADOS] : []), ...Object.keys(CATALOGO)];
+  let grupoElegido = 'Todos';
   const normal = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/v/g, 'b').replace(/h/g, '');
 
   return new Promise((resolver) => {
     const cerrar = abrirDialogo('Elige el trabajo que quieras añadir:', resolver);
+    $('dialogo-fondo').querySelector('.dialogo').classList.add('dialogo-grande');
     const cont = $('dialogo-botones');
     const buscar = document.createElement('input');
     buscar.type = 'search';
     buscar.className = 'dialogo-buscar';
     buscar.placeholder = '🔍 Escribe para buscar (ej.: baño, techo, pintura…)';
-    $('dialogo-extra').appendChild(buscar);   // el buscador se queda fijo arriba
+    const chips = document.createElement('div');
+    chips.className = 'grupos-trabajos';
+    $('dialogo-extra').append(buscar, chips);   // el buscador y los grupos se quedan fijos arriba
     const lista = document.createElement('div');
-    lista.className = 'dialogo-botones';
+    lista.className = 'rejilla-trabajos';
+    lista.tabIndex = -1;
     const cancelar = document.createElement('button');
     cancelar.className = 'btn btn-rojo';
     cancelar.textContent = 'Cancelar';
     cont.append(lista, cancelar);
     cancelar.addEventListener('click', () => cerrar(null));
 
+    const pintarGrupos = () => {
+      chips.innerHTML = '';
+      for (const g of grupos) {
+        const b = document.createElement('button');
+        b.className = 'btn btn-gris' + (g === grupoElegido ? ' activo' : '');
+        b.textContent = g === USADOS ? '⭐ ' + g : g;
+        b.addEventListener('click', () => { grupoElegido = g; pintarGrupos(); pintar(); });
+        chips.appendChild(b);
+      }
+    };
+
     const pintar = () => {
       const palabras = normal(buscar.value).split(/\s+/).filter(Boolean);
-      const visibles = todos.filter((x) => palabras.every((w) => normal(x.desc).includes(w))).slice(0, 80);
+      const visibles = todos.filter((x) =>
+        (palabras.length || grupoElegido === 'Todos' || x.grupo === grupoElegido) &&
+        palabras.every((w) => normal(x.desc).includes(w))).slice(0, 120);
       lista.innerHTML = '';
+      lista.scrollTop = 0;
       if (!visibles.length) lista.innerHTML = '<p class="vacio">No hay ningún trabajo con esas palabras.</p>';
       for (const x of visibles) {
         const b = document.createElement('button');
-        b.className = 'btn btn-gris opcion-trabajo';
-        b.textContent = x.desc.trim().split('\n')[0];
+        b.className = 'cuadro-trabajo' + (x.grupo === USADOS ? ' usado' : '');
+        const texto = document.createElement('span');
+        texto.className = 'cuadro-texto';
+        texto.textContent = x.desc.split('\n')[0];
         const detalle = document.createElement('small');
-        detalle.textContent = x.precio ? `${x.precio} € / ${x.unidad}` : x.unidad;
-        b.appendChild(detalle);
+        detalle.textContent = x.grupo === USADOS && x.precio
+          ? (x.unidad === 'P.A.' ? `${x.precio} € (precio cerrado)` : `${x.precio} € / ${x.unidad}`)
+          : (x.grupo === USADOS ? '⭐ usado antes' : x.grupo);
+        b.append(texto, detalle);
         b.addEventListener('click', () => cerrar(x));
         lista.appendChild(b);
       }
     };
-    buscar.addEventListener('input', () => {
-      pintar();
-      $('dialogo-fondo').querySelector('.dialogo').scrollTop = 0;
-    });
+    buscar.addEventListener('input', pintar);
+    pintarGrupos();
     pintar();
     buscar.focus();
   });
@@ -1064,6 +1141,7 @@ let cerrarDialogo = null;
 function abrirDialogo(texto, resolver) {
   if (cerrarDialogo) cerrarDialogo(undefined);
   $('dialogo-texto').textContent = texto;
+  $('dialogo-fondo').querySelector('.dialogo').classList.remove('dialogo-grande');
   $('dialogo-extra').innerHTML = '';
   $('dialogo-botones').innerHTML = '';
   const cerrar = (valor) => {
@@ -1123,7 +1201,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 Corrector.setActivo(datos.empresa.corrector !== false);
-for (const id of ['p-notas', 'c-direccion', 'c-obra', 'e-notas', 'e-notasNota']) Corrector.activarCorrector($(id));
+for (const id of ['c-nombre', 'e-nombre', 'e-responsable']) activarMayusculas($(id), 'nombre');
+for (const id of ['p-notas', 'c-direccion', 'c-obra', 'e-direccion', 'e-poblacion', 'e-notas', 'e-notasNota']) activarMayusculas($(id), 'frase');
+for (const id of ['c-nombre', 'p-notas', 'c-direccion', 'c-obra', 'e-direccion', 'e-poblacion', 'e-notas', 'e-notasNota']) Corrector.activarCorrector($(id));
 
 history.replaceState({ pantalla: 'inicio' }, '');
 mostrar('inicio');
