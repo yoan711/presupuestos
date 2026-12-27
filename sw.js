@@ -3,7 +3,7 @@
 // OJO: el nombre empieza por "presupuestos-" para no tocar la copia de otras apps
 // que viven en la misma dirección web (por ejemplo, la de la panadería).
 const PREFIJO = 'presupuestos-';
-const VERSION = PREFIJO + 'v10';
+const VERSION = PREFIJO + 'v11';
 const ARCHIVOS = [
   './',
   './index.html',
