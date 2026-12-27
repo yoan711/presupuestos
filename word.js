@@ -113,7 +113,7 @@ async function generarWord(p) {
   // ---------- Cliente ----------
   const c = p.cliente;
   const filasCliente = [
-    ['Cliente:', c.nombre], ['DNI / NIF:', c.nif], ['Dirección:', c.direccion],
+    ['Cliente:', c.nombre], ['DNI / NIF / CIF:', c.nif], ['Dirección:', c.direccion],
     ['Teléfono:', c.telefono], ['Lugar de la obra:', c.obra],
   ].filter(([, v]) => v && v.trim());
   if (filasCliente.length) {
