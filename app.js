@@ -564,7 +564,7 @@ function elegirTrabajo() {
         (palabras.length || grupoElegido === 'Todos' || x.grupo === grupoElegido) &&
         palabras.every((w) => normal(x.desc).includes(w))).slice(0, 120);
       lista.innerHTML = '';
-      lista.scrollTop = 0;
+      $('dialogo-fondo').querySelector('.dialogo').scrollTop = 0;
       if (!visibles.length) lista.innerHTML = '<p class="vacio">No hay ningún trabajo con esas palabras.</p>';
       for (const x of visibles) {
         const b = document.createElement('button');
